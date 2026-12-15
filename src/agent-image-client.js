@@ -15,6 +15,11 @@ export function sidecarUrl(path) {
  * message is the sidecar's own (already sanitized) explanation, with `status`
  * and the structured error fields (`code`, ...) copied onto it. */
 export async function sidecarRequest(fetchImpl, path, init) {
+	// GitHub Pages only serves files. Use the panel's offline state without
+	// probing the account, models or previous session at the origin root.
+	if (import.meta.env?.COZYCLAY_PAGES) {
+		throw Object.assign(new Error("The agent is unavailable on GitHub Pages."), { status: 503 });
+	}
 	const response = await fetchImpl(sidecarUrl(path), {
 		headers: { "content-type": "application/json" },
 		...init,

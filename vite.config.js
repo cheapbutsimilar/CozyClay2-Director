@@ -22,10 +22,11 @@ const agentUrl = oauthUrl;
 // Pages build takes the repository name as its prefix. The Pages workflow is the
 // only one whose deploy job builds ("build"); its test shards build the same
 // tree with the root base, exactly like a local build.
+const isPagesBuild = process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_JOB === "build";
 function pagesBase() {
 	const raw = (process.env.COZYCLAY_BASE ?? "").trim();
 	if (raw) return `/${raw.replace(/^\/+|\/+$/g, "")}/`;
-	if (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_JOB === "build") {
+	if (isPagesBuild) {
 		const repository = process.env.GITHUB_REPOSITORY?.split("/")[1];
 		if (repository) return `/${repository}/`;
 	}
@@ -51,6 +52,7 @@ function basePageLinks(html) {
 
 export default defineConfig({
 	define: {
+		"import.meta.env.COZYCLAY_PAGES": JSON.stringify(isPagesBuild),
 		"import.meta.env.VITE_COZYCLAY_LIVE_PORT": JSON.stringify(livePort),
 		// the look rig characters are drawn in, read at the dev server's start (src/lowvis/studio/figure.js launchValue: "" is
 		// the default look, "block" the block figure); a page served by bin/cozyclay.mjs is handed its launch's value instead
