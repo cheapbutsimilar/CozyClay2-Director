@@ -13,7 +13,7 @@ export const AI_REFERENCE_VIDEO = "reference.mp4";
 // Seedance 2.5 reference video: 2-30 s per clip (model-presets.js).
 export const REFERENCE_MAX_SECONDS = 30;
 
-function readmeText({ seconds, shotCount, width, height, hasPrompt = false }) {
+function readmeText({ seconds, shotCount, width, height, hasPrompt = false, hasModels = false }) {
 	const lines = [
 		"CozyClay AI video reference",
 		`${shotCount} shot${shotCount === 1 ? "" : "s"}, ${seconds.toFixed(2)} s, ${width}x${height}.`,
@@ -44,6 +44,7 @@ function readmeText({ seconds, shotCount, width, height, hasPrompt = false }) {
 			"- scene-facts.json: the same facts as data (cuts, camera, cast and what is in frame per shot).",
 		);
 	}
+	if (hasModels) lines.push("- kling.txt adapts the shot plan for Kling. Use nanobanana.txt one still at a time with each shot’s reference frame.");
 	if (seconds > REFERENCE_MAX_SECONDS) {
 		lines.push("", `Note: the timeline is longer than ${REFERENCE_MAX_SECONDS} s, the Seedance 2.5 reference limit. Trim it before uploading.`);
 	}
@@ -64,10 +65,19 @@ export function aiReferenceEntries({ video, fps, frameCount, shotCount, size, ex
 	return [
 		{ name: AI_REFERENCE_VIDEO, data: video },
 		...extra,
-		{ name: "README.txt", data: readmeText({ seconds, shotCount, width: size.width, height: size.height, hasPrompt: extra.some((entry) => entry.name === "prompt.txt") }) },
+		{ name: "README.txt", data: readmeText({ seconds, shotCount, width: size.width, height: size.height, hasModels: extra.some(entry => entry.name === "kling.txt"), hasPrompt: extra.some((entry) => entry.name === "prompt.txt") }) },
 	];
 }
 
 export function buildAiReferencePack(args) {
 	return buildZip(aiReferenceEntries(args));
+}
+
+export function promptFiles(facts, prompts) {
+	return [
+		{ name: "prompt.txt", data: prompts.Seedance + "\n" },
+		{ name: "kling.txt", data: prompts.Kling + "\n" },
+		{ name: "nanobanana.txt", data: prompts.NanoBanana + "\n" },
+		{ name: "scene-facts.json", data: JSON.stringify(facts, null, 2) + "\n" },
+	];
 }

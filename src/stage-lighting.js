@@ -45,6 +45,7 @@ export function normalizeLighting(value) {
 	return {
 		preset: LIGHTING_PRESETS.includes(source.preset) ? source.preset : DEFAULT_LIGHTING.preset,
 		sky: color(source.sky, null),
+		...(color(source.rim, null) ? { rim: source.rim } : {}),
 		skyTop: color(source.skyTop, null),
 		ambient: number("ambient"),
 		hemiSky: color(source.hemiSky, DEFAULT_LIGHTING.hemiSky),

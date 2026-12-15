@@ -22,6 +22,10 @@ whole CozyClay studio and adds the pieces a director needs between "the scene is
 renders it". You decide the shot once, in 3D, where changes are cheap. Then you export what the model needs to
 follow it.
 
+[Open the studio](https://cheapbutsimilar.github.io/CozyClay2-Director/app/) and choose **Inspire**. Start with the
+three-cut chase, change a lens or a light, then compare the render passes and prompts for Seedance, Kling and
+NanoBanana. Press `/` to search the 55 cards. **Blank stage** opens another scene and keeps your current work.
+
 ```mermaid
 flowchart LR
   A["Stage<br/>set + cast"] --> B["Motion<br/>BVH mocap · agent"] --> C["Camera<br/>cinematic presets · lens"] --> D["Direct<br/>stepping · camera prompt · recipe"] --> E["Seedance shot pack<br/>one ZIP"] --> F["AI video model"]

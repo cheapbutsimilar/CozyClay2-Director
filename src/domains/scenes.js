@@ -600,10 +600,10 @@ export function useScenes(appContext) {
 		openScene(target, savedScenes);
 	}
 
-	function addSceneDocument() {
-		const savedScenes = snapshotActiveScene();
-		const nextScenes = addScene(savedScenes);
-		const target = nextScenes[nextScenes.length - 1];
+	function addSceneDocument(template) {
+		const nextScenes = addScene(snapshotActiveScene(), template?.name);
+		const target = nextScenes.at(-1);
+		if (template) Object.assign(target, { objects: template.objects, stage: template.stage, shotDocument: template.shotDocument });
 		persistScenes(nextScenes, target.id);
 		openScene(target, nextScenes);
 		track("scene:created", { scene_source: "ui" });

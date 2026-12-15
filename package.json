@@ -1,6 +1,6 @@
 {
   "name": "cozyclay2-director",
-  "version": "3.3.6",
+  "version": "3.4.0",
   "description": "CozyClay2-Director: AI video previs and directing studio in the browser. Shot recipes, 1s/2s/3s stepping, Seedance camera prompts, cinematic camera presets, one-ZIP Seedance shot packs and BVH mocap import, on top of CozyClay.",
   "homepage": "https://github.com/cheapbutsimilar/CozyClay2-Director#readme",
   "repository": {

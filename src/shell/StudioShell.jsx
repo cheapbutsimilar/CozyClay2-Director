@@ -5,6 +5,8 @@ import { installWheelNumber } from "../wheel-number.js";
 import { ko } from "../locale.js";
 import { noteNavSwitch } from "../thrash-friction.js";
 import { useStudioShell } from "./studio-shell-context.js";
+import { LibraryContext } from "../director/context.js";
+import DirectorLibrary from "../director/DirectorLibrary.jsx";
 import TopBar, { ProjectHead } from "./TopBar.jsx";
 import OutlinerSlot from "./OutlinerSlot.jsx";
 import DetailsSlot from "./DetailsSlot.jsx";
@@ -42,7 +44,10 @@ function readDockTab() {
 // the left edge to the right column: the dock, switching between Animation
 // (the Sequencer with the shot preview at its right end) and Assets.
 export default function StudioShell({ viewport, children, ...props }) {
-	const { beginWorkspaceResize, agentOpen, toggleAgent } = useStudioShell();
+	const { beginWorkspaceResize, agentOpen, toggleAgent, enterShotLook, exitShotLook } = useStudioShell();
+	const [library, setLibrary] = useState(null);
+	const open = (initial = null) => { enterShotLook(); setLibrary({ initial }); };
+	const close = (blank = false) => { if (blank) exitShotLook(); setLibrary(null); };
 	const [dockTab, setDockTab] = useState(readDockTab);
 	// The Outliner column folds to a 44px rail (--shell-left in shell.css), and
 	// the viewport's overlays follow it because they all hang off that width.
@@ -78,7 +83,8 @@ export default function StudioShell({ viewport, children, ...props }) {
 		}
 	}
 	return (
-		<div {...props} data-shell="glass" data-dock-tab={shownTab} data-left-collapsed={!embedded && leftCollapsed ? "" : undefined} data-narrow-panel={!embedded ? shownPanel : undefined}>
+		<LibraryContext.Provider value={{ library, open, close }}>
+		<div {...props} data-library={library ? "open" : undefined} data-shell="glass" data-dock-tab={shownTab} data-left-collapsed={!embedded && leftCollapsed ? "" : undefined} data-narrow-panel={!embedded ? shownPanel : undefined}>
 			<TopBar preferences={<PreferencesSlot />} />
 			{!embedded && <nav className="shell-panel-tabs" aria-label={ko("Studio panels", "스튜디오 패널")}>
 				{[["outliner", ko("Outliner", "아웃라이너")], ["details", ko("Details", "세부 정보")]].map(([panel, label]) => (
@@ -142,7 +148,9 @@ export default function StudioShell({ viewport, children, ...props }) {
 				</div>
 			</div>
 			<StatusBar embedded={embedded} />
+			{library && !embedded && <DirectorLibrary initial={library.initial} onClose={close} />}
 			{children}
 		</div>
+		</LibraryContext.Provider>
 	);
 }

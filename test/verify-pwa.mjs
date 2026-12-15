@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
@@ -95,11 +96,18 @@ function simulateWorkerInstall(missingPath = null) {
 await assert.doesNotReject(simulateWorkerInstall());
 await assert.rejects(simulateWorkerInstall("fonts/inter-latin.woff2"), /Required offline asset failed/);
 pass("installation fails fast when a required offline asset is missing");
-const vite = readFileSync("vite.config.js", "utf8");
-// The base stays "/" by default (studio assets reachable from /app/ on the apex
-// domain); the Pages workflow passes its /<repo>/ subpath in COZYCLAY_BASE.
-assert.match(vite, /function pagesBase\(\)[\s\S]*?if \(raw\) return `\/\$\{raw\.replace[\s\S]*?return "\/";/);
-assert.match(vite, /GITHUB_JOB === "build"/);
-assert.match(vite, /base: pagesBase\(\)/);
-pass("root Vite base by default, the repository prefix in a Pages build");
+// Only the Pages deployment has no agent server. The test shards and
+// self-hosted builds with a custom prefix can still talk to the sidecar.
+function buildSettings(job, base = "") {
+	const probe = `import config from "./vite.config.js";
+		console.log(JSON.stringify([config.base, JSON.parse(config.define["import.meta.env.COZYCLAY_PAGES"])]));`;
+	return JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], {
+		env: { ...process.env, GITHUB_ACTIONS: "true", GITHUB_JOB: job, GITHUB_REPOSITORY: "owner/demo", COZYCLAY_BASE: base },
+		encoding: "utf8",
+	}));
+}
+assert.deepEqual(buildSettings("build"), ["/demo/", true]);
+assert.deepEqual(buildSettings("test-shard"), ["/", false]);
+assert.deepEqual(buildSettings("test-shard", "//studio//"), ["/studio/", false]);
+pass("the Pages build uses the repository prefix and skips local agent probes");
 console.log("all Cozy Clay PWA checks PASS");

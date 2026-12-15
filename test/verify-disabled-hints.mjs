@@ -79,9 +79,10 @@ const scenesDomain = source("src/domains/scenes.js");
 assert.match(scenesDomain, /if \(choices\.origin === "ui"\) markFreshProject\(fresh\.activeSceneId, castStyle\)/);
 assert.match(scenesDomain, /newProject\(args\.name, true, \{ castStyle: args\.castStyle, origin: context\.origin \}\)/);
 assert.equal((scenesDomain.match(/markFreshProject\(/g) ?? []).length, 1, "nothing else marks a fresh project");
-// The guest's first project is the tour's stage (its cube, then the cafe): it gets no figure; later projects do.
+// The showcase and the guest tour supply their own cast. Later projects get the starter figure.
 const mount = source("src/guest-start-mount.jsx");
-assert.ok(mount.includes("useStarterFigure(tourStage);") && mount.includes("tourStage.current = guest;"), "the guest's first project skips the starter figure");
+assert.ok(mount.includes("useStarterFigure(tourStage);") && mount.includes("tourStage.current = guest || showcase;"), "the guest tour and the first showcase both skip the starter figure");
+assert.match(mount, /if \(showcase\) \{[\s\S]*?run\("library\.scene", \{ preset: "alley" \}\)[\s\S]*?if \(sample\?\.ok\).*director\.open\("alley"\)/, "open the library after staging its sample");
 assert.ok(source("src/starter-figure.js").includes("if (skipNext?.current) { skipNext.current = false; return; }"), "the skip covers one fresh project only");
 assert.match(source("tools/qa-browser.mjs"), /cozyclay\.starter-figure\.v1/, "the QA harness's returning author opts out");
 

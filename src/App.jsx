@@ -5,6 +5,7 @@ import { useObjects } from "./domains/objects.js";
 import { useScenes } from "./domains/scenes.js";
 import { useStage } from "./domains/stage.js";
 import StudioShell from "./shell/StudioShell.jsx";
+import DirectorFrame, { useReferenceFrame } from "./director/Frame.jsx";
 import ViewportToolbar from "./shell/ViewportToolbar.jsx";
 import CompositionGuideButton from "./shell/CompositionGuideButton.jsx";
 import { StudioShellContext } from "./shell/studio-shell-context.js";
@@ -2033,7 +2034,7 @@ export default function App() {
 		shotAspect: shotAspectKey,
 		cameraPresetId,
 		sensorId,
-		keyLight, lighting, floor, blocking, detailLevel,
+		keyLight, lighting, floor, ...(blocking && { blocking }), ...(detailLevel != null && { detailLevel }),
 		// What this location IS and how it should look. Session state until #345:
 		// a reopened scene came back with another room's description.
 		environment,
@@ -3115,7 +3116,7 @@ export default function App() {
 		const context = recRef.current?.request.context;
 		const sampled = sampleAt(context?.playbackScene ?? playbackScene, entry, frame).camera ?? context?.framing;
 		if (!sampled) return null;
-		return { pos: { x: sampled.pos.x, y: sampled.pos.y, z: sampled.pos.z }, yaw: sampled.yaw, pitch: sampled.pitch, fovDeg: sampled.fovDeg };
+		return { pos: { x: sampled.pos.x, y: sampled.pos.y, z: sampled.pos.z }, yaw: sampled.yaw, pitch: sampled.pitch, fovDeg: sampled.fovDeg, ...(sampled.rollDeg ? { rollDeg: sampled.rollDeg } : {}) };
 	}
 
 	function packMetaForShot(entry, shotIndex) {
@@ -4311,14 +4312,14 @@ export default function App() {
 			sculptName={sculptTarget?.name ?? null}
 		/>
 	) : null;
-	// The single shell snapshot keeps subsequent region work out of App.
+	const referenceFrame = useReferenceFrame({ activeSceneId, characters, shots, sceneObjects, lighting, keyLight, shotAspectKey, rigs, motion, style, environment, tlFrame, tlPlaying });
 	const shellContext = {
-		sculptPanel,
+		referenceFrame, sculptPanel,
 		projectMenuOpen, setProjectMenuOpen, projectDirty, projectName, castStyle: scenesDomain.castStyle, projectStartupOpen,
 		setProjectStartupOpen, setProjectBrowserOpen, runStudioAction,
 		projectManifest, projectSaveState, recState, exportMenuTriggerRef, exportMenuOpen,
 		exportShotIdRef, setExportMenuOpen, exportPhaseLabel,
-		resultOpen, shots, exportKeyframePacks, exportAiReference: () => openAiReferenceDialog({ shots, shotOutput, recRef, setToast, ko, tlFps, executeExportRequest, exportRequest, runShotExport, updateExportStatus, exportBoundary, saveExport, setAiReferenceAsk, characters, shotFramingAtFrame, cameraSubjectsAt, filmback, sceneCast: cameraSubjects.cast, captureShotFramePng }),
+		resultOpen, shots, exportKeyframePacks, captureRef, shotOutput, bufferToPng, sceneCast: cameraSubjects.cast, exportAiReference: () => openAiReferenceDialog({ lighting, keyLight, shotAspectKey, style, environment, shots, shotOutput, recRef, setToast, ko, tlFps, executeExportRequest, exportRequest, runShotExport, updateExportStatus, exportBoundary, saveExport, setAiReferenceAsk, characters, shotFramingAtFrame, cameraSubjectsAt, filmback, sceneCast: cameraSubjects.cast, captureShotFramePng }),
 		hasCameraKeys, motion, exportRenderPasses, exportDepthVideo, exportStoryboard,
 		downloadOtioCutList, projectStatus, liveWorkspaceHandle, selectedHierarchyId, selectHierarchy,
 		aimEditorAtKeyLight, characters, ikFrames, ikMode,
@@ -4881,14 +4882,9 @@ export default function App() {
 							{waypointMode && !preview && (
 								<ShotPathPreview waypoints={waypoints} start={activeChar} activeWaypointId={activeWaypointId} />
 							)}
-							<CaptureRig
-								apiRef={captureRef}
-								camRef={shotCamRef}
-								width={shotOutput.width}
-								height={shotOutput.height}
-							/>
+							<CaptureRig apiRef={captureRef} camRef={shotCamRef} width={shotOutput.width} height={shotOutput.height} />
 							<CaptureRig apiRef={mcpCaptureRef} camRef={shotCamRef} width={MCP_CAPTURE_W} height={MCP_CAPTURE_H} />
-							
+							<DirectorFrame frame={referenceFrame} />
 							<DualRender
 								stageRef={stageRef}
 								mainRef={mainPaneRef}

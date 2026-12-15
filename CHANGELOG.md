@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.4.0 - 2026-12-15
+
+### Director’s Library
+
+- First-time visitors start with an editable alley scene. Open **Inspire** to load a sample or start a blank stage. Earlier scenes stay in the project.
+- Browse 8 staged scenes, 16 camera presets, 21 poses and actions, and 10 lighting looks. Press `/` to search by name or tag.
+- Pick the subjects for a two-shot or an over-the-shoulder shot. Play a three-cut chase, or replace a runner’s motion with a pose and undo it.
+- Compare the camera frame with depth, normal, silhouette and edge passes. Export the five PNGs with scene data and prompts for Seedance, Kling and NanoBanana. Use **Export video reference** for the moving shot.
+
 ## 3.3.6 - 2026-11-30
 
 A first-open tour teaches the Studio by doing, the agent lays a camera that travels with a moving subject in one call, bodies handle objects, and the camera no longer lags or shakes.

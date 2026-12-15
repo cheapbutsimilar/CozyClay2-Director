@@ -21,6 +21,10 @@ CozyClay2-Director는 [CozyClay](https://github.com/HaD0Yun/CozyClay)(Doyun, Nom
 그대로 두고, "장면 블로킹이 끝났다"와 "AI 영상 모델이 렌더한다" 사이에 감독에게 필요한 도구를 더했습니다. 바꾸기 싼
 3D에서 샷을 한 번 정하고, 모델이 그 샷을 따라오는 데 필요한 것을 내보냅니다.
 
+[스튜디오](https://cheapbutsimilar.github.io/CozyClay2-Director/app/)에서 **인스파이어**를 열어 보세요.
+세 컷으로 구성된 추격 시퀀스에서 렌즈나 조명을 바꾸면 렌더 패스와 Seedance, Kling, NanoBanana 프롬프트가 함께 바뀝니다.
+`/` 키로 카드 55개를 검색할 수 있습니다. **빈 무대**를 누르면 기존 작업을 보존하고 새 장면을 엽니다.
+
 ```mermaid
 flowchart LR
   A["배치<br/>세트 + 인물"] --> B["모션<br/>BVH 모캡 · 에이전트"] --> C["카메라<br/>시네마틱 프리셋 · 렌즈"] --> D["디렉팅<br/>콤마 스텝 · 카메라 프롬프트 · 레시피"] --> E["시댄스 샷 팩<br/>ZIP 하나"] --> F["AI 영상 모델"]
