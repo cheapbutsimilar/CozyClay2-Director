@@ -21,6 +21,10 @@ CozyClay2-Director 是 [CozyClay](https://github.com/HaD0Yun/CozyClay)（Doyun�
 工作室，并在「场景已经走位」和「AI 视频模型开始渲染」之间加入导演需要的工具。在修改成本很低的 3D 里把镜头定一次，
 再导出模型照着做所需要的内容。
 
+进入[工作室](https://cheapbutsimilar.github.io/CozyClay2-Director/app/)，打开**灵感库**。
+试试由三个镜头组成的追逐场景，更换镜头或灯光后，对比渲染通道和 Seedance、Kling、NanoBanana 提示词。
+按 `/` 可搜索全部 55 张卡片。选择**空白舞台**会保留现有作品并打开新场景。
+
 ```mermaid
 flowchart LR
   A["布景<br/>场景 + 角色"] --> B["动作<br/>BVH 动捕 · 智能体"] --> C["摄像机<br/>电影感预设 · 镜头"] --> D["导演<br/>一拍二/三 · 摄像机提示词 · 配方"] --> E["Seedance 镜头包<br/>一个 ZIP"] --> F["AI 视频模型"]

@@ -6,9 +6,10 @@
 // App owns the export lifecycle (request, job, status, save); this module
 // only drives one run through it, so App.jsx stays thin.
 import { createBlurmoveDecorator } from "./blurmove-ref.js";
-import { AI_REFERENCE_ZIP, aiReferenceEntries } from "./ai-reference-pack.js";
+import { AI_REFERENCE_ZIP, aiReferenceEntries, promptFiles } from "./ai-reference-pack.js";
 import { buildZip } from "./zip-store.js";
-import { aiReferenceFacts, buildAiReferencePrompt } from "./ai-reference-prompt.js";
+import { aiReferenceFacts, modelPrompts } from "./ai-reference-prompt.js";
+import { looks } from "./director/looks.js";
 import { classifyMove, moveSequencePhrase } from "./camera-move.js";
 import { subjectsCenter } from "./shot-subjects.js";
 import { SUBJECT_HEIGHT_M, fovToFocalMm } from "./shot.js";
@@ -64,6 +65,12 @@ function shotCameraForPrompt(app, entry) {
 	const first = framings[0];
 	const focalMm = first && Number.isFinite(first.fovDeg) ? fovToFocalMm((first.fovDeg * Math.PI) / 180, filmback.sensorId, filmback.aspectRatio) : null;
 	if (framings.some((framing) => !framing) || frames.length < 2 || frames[frames.length - 1] <= frames[0]) return { phrase: "", focalMm };
+	const roll = first.rollDeg ?? 0;
+	const tilt = first.pitch * 180 / Math.PI;
+	const composition = [
+		tilt < -70 ? "Overhead view" : tilt < -12 ? "High angle" : tilt > 8 ? "Low angle" : "Level view",
+		`camera ${first.pos.y.toFixed(2)} m high`, roll && `Dutch roll ${Math.round(roll)}°`, entry.camera?.handheld && "handheld drift",
+	].filter(Boolean).join(", ") + ".";
 	const segs = [];
 	for (let i = 0; i < framings.length - 1; i += 1) {
 		if (frames[i + 1] <= frames[i]) continue;
@@ -72,7 +79,7 @@ function shotCameraForPrompt(app, entry) {
 		}));
 	}
 	const moving = segs.filter((seg) => seg.id !== "static");
-	return { phrase: moving.length ? moveSequencePhrase(moving) : segs.length ? segs[0].phrase : "", focalMm };
+	return { composition, phrase: moving.length ? moveSequencePhrase(moving) : segs.length ? segs[0].phrase : "", focalMm };
 }
 
 const castName = (entry, index) => (typeof entry.subject === "string" && entry.subject.trim()) || `Character ${index + 1}`;
@@ -152,20 +159,42 @@ function shotScenesForPrompt(app, contextShots, output) {
 
 // prompt.txt and scene-facts.json for the pack, from the export's own
 // snapshot of the shots and cast.
-function promptEntries(app, job, setting, actions = []) {
+function stageDirection({ lighting, keyLight, shotAspectKey, style, characters, sceneCast }) {
+	if (!lighting || !keyLight) return { direction: "", summary: "" };
+	const look = looks.find(item => item.lighting.rim === lighting.rim && item.lighting.sky === lighting.sky);
+	const mood = look?.title.en ?? lighting.preset;
+	const poses = characters.map((c, index) => {
+		if (isEffectivelyHidden(c, sceneCast?.objects, characters)) return "";
+		const action = sceneCast?.clipOf?.(c)?.prompt || c.pose?.prompt;
+		return action ? `${castName(c, index)} is ${action}.` : "";
+	}).filter(Boolean);
+	const summary = [`${mood} · ${shotAspectKey}`, ...poses].join(" ");
+	const direction = [
+		`Frame ${shotAspectKey}.`, style, ...poses,
+		`${mood} lighting with ${keyLight.color ?? "neutral"} key from (${keyLight.x}, ${keyLight.y}, ${keyLight.z}), power ${keyLight.intensity}.`,
+		lighting.rim && `${lighting.rim} rim.`, `Ambient ${lighting.ambient}, haze ${lighting.fog}.`,
+		lighting.sky && `Background ${lighting.sky}.`,
+	].filter(Boolean).join(" ");
+	return { summary, direction };
+}
+
+export function referencePrompts(app, context = app, setting = app.environment ?? "", actions = []) {
 	// A shot's action the operator kept in the dialog (written there or by the agent) stands in for its caption.
-	const contextShots = job.request.context.shots.map((entry, index) => (actions[index]?.trim() ? { ...entry, caption: actions[index].trim() } : entry));
+	const contextShots = context.shots.map((entry, index) => (actions[index]?.trim() ? { ...entry, caption: actions[index].trim() } : entry));
+	const { summary, direction } = stageDirection(app);
 	const facts = aiReferenceFacts({
-		shots: contextShots, fps: app.tlFps, setting,
+		shots: contextShots, fps: app.tlFps, setting, direction,
 		// The name the operator typed (its subject), else the Outliner's "Character N".
-		cast: (job.request.context.characters ?? app.characters).map(castName),
+		cast: (context.characters ?? app.characters).map(castName),
 		shotCameras: contextShots.map((entry) => shotCameraForPrompt(app, entry)),
-		shotScenes: shotScenesForPrompt(app, contextShots, job.request.context.output),
+		shotScenes: shotScenesForPrompt(app, contextShots, context.output ?? app.shotOutput),
 	});
-	return [
-		{ name: "prompt.txt", data: buildAiReferencePrompt(facts) + "\n" },
-		{ name: "scene-facts.json", data: JSON.stringify(facts, null, 2) + "\n" },
-	];
+	return { facts, summary, prompts: modelPrompts(facts) };
+}
+
+function promptEntries(app, job, setting, actions) {
+	const { facts, prompts } = referencePrompts(app, job.request.context, setting, actions);
+	return promptFiles(facts, prompts);
 }
 
 // The menu item opens the one-field dialog (ai-reference-dialog.jsx); its
@@ -178,6 +207,7 @@ export function openAiReferenceDialog(app) {
 		return;
 	}
 	setAiReferenceAsk({
+		initialSetting: app.environment,
 		shotCount: shots.length,
 		shotNames: shots.map((entry, index) => entry.name || `Shot ${index + 1}`),
 		captionCount: shots.filter((entry) => (entry.caption ?? "").trim()).length,

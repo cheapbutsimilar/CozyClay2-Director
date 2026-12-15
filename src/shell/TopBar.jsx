@@ -1,3 +1,6 @@
+import { FiFilm } from "react-icons/fi";
+import { ko } from "../locale.js";
+import { useLibrary } from "../director/context.js";
 import { useStudioShell } from "./studio-shell-context.js";
 import ProjectPanel from "../panels/ProjectPanel.jsx";
 import MenuBar from "./MenuBar.jsx";
@@ -11,11 +14,13 @@ import "./topbar.css";
 // agent (motion.compile), so there is no generate button. Save and Export live in File (G7). #570: the project name
 // and its save state head the left column (ProjectHead below).
 export default function TopBar({ preferences }) {
-	const { recState, liveHubStatus, liveWorkspaceHandle } = useStudioShell();
+	const director = useLibrary();
+	const { recState, liveHubStatus, liveWorkspaceHandle, embedMode } = useStudioShell();
 	const connected = liveHubStatus === "connected";
 	return (
 		<header className="topbar v2-topbar" data-rec-state={recState}>
 			<MenuBar preferences={preferences} />
+			{director && !embedMode && <button type="button" className="director-launch" disabled={recState === "recording"} onClick={() => director.open()}><FiFilm />{ko("Inspire", "인스파이어", "灵感库")}</button>}
 			<div className="topbar-spacer" />
 			<UpdateChip />
 			<span

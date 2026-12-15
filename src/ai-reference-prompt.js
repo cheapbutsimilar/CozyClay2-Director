@@ -30,7 +30,7 @@ const round2 = (value) => Math.round(value * 100) / 100;
  * @param {string} [input.setting]                the place and look, as the operator wrote it
  * @param {Array<Array<object>>} [input.shotScenes] one per shot: shotScene() of ai-reference-scene.js
  */
-export function aiReferenceFacts({ shots = [], fps = 24, cast = [], shotCameras = [], setting = "", shotScenes = [] } = {}) {
+export function aiReferenceFacts({ shots = [], fps = 24, cast = [], shotCameras = [], setting = "", shotScenes = [], direction = "" } = {}) {
 	const ordered = shots
 		.map((entry, index) => ({ entry, camera: shotCameras[index] ?? {}, scene: Array.isArray(shotScenes[index]) ? shotScenes[index] : [] }))
 		.sort((a, b) => a.entry.startFrame - b.entry.startFrame);
@@ -45,9 +45,11 @@ export function aiReferenceFacts({ shots = [], fps = 24, cast = [], shotCameras 
 		moving: typeof camera.phrase === "string" && camera.phrase !== "" && !/^static/.test(camera.phrase),
 		action: typeof entry.caption === "string" ? entry.caption.trim() : "",
 		inFrame: scene,
+		...(camera.composition ? { composition: camera.composition } : {}),
 	}));
 	return {
 		fps,
+		...(direction ? { direction } : {}),
 		durationS: facts.length ? facts[facts.length - 1].endS : 0,
 		cuts: facts.slice(1).map((shot) => shot.startS),
 		cast: cast.filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()),
@@ -68,7 +70,7 @@ function shotLine(shot, first) {
 	const span = ` (${seconds(shot.startS)}-${seconds(shot.endS)} s)`;
 	const head = first ? `Shot ${shot.index}${span}${lens}` : `Cut to shot ${shot.index}${span}${lens}`;
 	const camera = shot.moving ? `one continuous move: ${shot.camera}` : shot.camera;
-	return [`${head}, ${camera}.`, sentence(shot.action), shotSceneText(shot.inFrame)].filter(Boolean).join(" ");
+	return [`${head}, ${camera}.`, shot.composition, sentence(shot.action), shotSceneText(shot.inFrame)].filter(Boolean).join(" ");
 }
 
 /**
@@ -87,8 +89,24 @@ export function buildAiReferencePrompt(facts) {
 	const shape = count > 1
 		? `The film has ${count} shots${moving ? ", and the camera keeps moving inside each one" : ""}.`
 		: moving ? "The film is one shot, and the camera keeps moving." : "";
-	blocks.push([sentence(facts.setting), shape].filter(Boolean).join(" "));
+	blocks.push([sentence(facts.setting), facts.direction, shape].filter(Boolean).join(" "));
 	blocks.push(facts.shots.map((shot, index) => shotLine(shot, index === 0)).join(" "));
-	blocks.push("Real live-action footage shot on 35mm film, natural light, visible film grain. No on-screen text.");
+	blocks.push(facts.direction ? "Live-action footage with subtle film grain. No on-screen text." : "Real live-action footage shot on 35mm film, natural light, visible film grain. No on-screen text.");
 	return blocks.filter(Boolean).join("\n\n");
+}
+
+// The same stage facts accompany the video and the still-image prompts.
+// NanoBanana gets a single composition per cut, without video references.
+export function modelPrompts(facts) {
+	const setup = [facts.setting, facts.direction].filter(Boolean).map(sentence).join(" ");
+	const kling = [setup, facts.shots.map((shot, i) => shotLine(shot, !i)).join(" "),
+		"Match the reference video’s blocking and timing. Preserve spatial continuity across cuts."].filter(Boolean).join("\n\n");
+	const nano = facts.shots.map(shot => [
+		`Still frame ${shot.index}.`, setup, shot.focalMm && `${shot.focalMm}mm lens.`, shot.composition,
+		sentence(shot.action), ...shot.inFrame.flatMap(({ name, spans }) => {
+			const opening = spans.find(span => span.fromS <= shot.startS && span.toS > shot.startS);
+			return opening ? [`${name} in the ${opening.from} of frame.`] : [];
+		}), "Keep the silhouettes, depth order and framing of the reference image.",
+	].filter(Boolean).join(" ")).join("\n\n");
+	return { Seedance: buildAiReferencePrompt(facts), Kling: kling, NanoBanana: nano };
 }

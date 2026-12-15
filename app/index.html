@@ -38,7 +38,14 @@
 
     <title>CozyClay2-Director — AI video previs and directing in your browser</title>
 
-    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6a4384d1375d4ffc8a30a6346a8ad1a0"}'></script>
+    <script>
+      if (location.hostname === "cozyclay.org" || location.hostname.endsWith(".cozyclay.org")) {
+        const beacon = document.createElement("script");
+        beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
+        beacon.dataset.cfBeacon = '{"token": "6a4384d1375d4ffc8a30a6346a8ad1a0"}';
+        document.head.appendChild(beacon);
+      }
+    </script>
   </head>
   <body>
     <div id="root">

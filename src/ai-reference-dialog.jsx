@@ -13,9 +13,9 @@ function storedSetting() {
  * cast come from the scene; each shot's caption is its action. The text is
  * remembered on this browser so a re-export does not ask again from blank.
  */
-export default function AiReferenceDialog({ open, shotCount, shotNames = [], captionCount, onExport, onWriteBeats, onCancel }) {
+export default function AiReferenceDialog({ open, initialSetting, shotCount, shotNames = [], captionCount, onExport, onWriteBeats, onCancel }) {
 	// Mounted only while open, so the remembered text is read once at open.
-	const [setting, setSetting] = useState(storedSetting);
+	const [setting, setSetting] = useState(() => initialSetting || storedSetting());
 	// Each shot's action: what happens and at which second. The agent can write them; the operator edits them.
 	const [actions, setActions] = useState(() => Array.from({ length: shotCount }, () => ""));
 	const [writing, setWriting] = useState(null);

@@ -185,7 +185,9 @@ export function StageLights({ keyLight = { x: 6, y: 9, z: 4, intensity: 1.12, wa
 			/>
 			{/* Fill and rim are fill lights: under the toon look they light every face alike (stage-finish-surface.js applySurfaceLook). */}
 			<directionalLight color="#eef2f4" position={[-6, 4, -4]} intensity={look.fill} userData-fillLight />
-			<directionalLight color="#ffffff" position={[2, 3, 9]} intensity={look.rim} userData-fillLight />
+			{lighting?.rim
+				? <directionalLight color={lighting.rim} position={[-keyLight.x, 3, -7]} intensity={look.rim * 3.5} />
+				: <directionalLight color="#ffffff" position={[2, 3, 9]} intensity={look.rim} userData-fillLight />}
 		</>
 	);
 }

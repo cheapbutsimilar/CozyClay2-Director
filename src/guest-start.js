@@ -3,10 +3,8 @@
 // other), instead of the project chooser. A dialog asking for a project name and a storage folder before anything is on
 // screen is a decision a first visitor cannot make yet; File > New and Open still reach the chooser.
 //
-// Guest start is the first open of the hosted Studio (https), or of any address that asks for it with `?try`: the
-// stage also gets a character walking on it and the camera tutorial (guest-start-mount.jsx). A visitor who pressed
-// "Try it" on the landing page came to try the Studio. `npx cozyclay` and a checkout serve http: their first open is
-// the empty stage.
+// The hosted Studio (https or ?try) also asks for a language before the showcase.
+// A guest can request the guided tour instead with ?tour.
 //
 // A load that finds the author's work stored without a session opens it as it is: a scene document (an unnamed draft
 // autosaves its scenes without one), or a workflow graph with nodes in it (made on the Workflow page, which shares the
@@ -56,7 +54,7 @@ export function holdFirstOpen(held, tab = globalThis.sessionStorage) {
 	} catch { /* without the mark a first open ends at the Studio's first save, as an unnamed draft */ }
 }
 
-/** True when this load is a first open that also gets the walking character and the camera tutorial. */
+/** True when this load is a first open that first presents the language chooser. */
 export function guestStart(location = globalThis.location, storage = globalThis.localStorage, tab = globalThis.sessionStorage) {
 	return firstOpen(location, storage, tab) && (location?.protocol === "https:" || new URLSearchParams(location?.search ?? "").has("try"));
 }

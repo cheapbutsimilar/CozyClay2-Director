@@ -11,7 +11,7 @@ const bucketMs = (ms) => !Number.isFinite(ms) || ms < 1000 ? "lt1s" : ms < 3000 
 // first, else the id's prefix. project.*, export.* and ai.* fit no family and stay "other".
 const ACTION_FAMILIES = {
 	"sculpt.compare": "scene_read", load_scenes: "scene_write", motion: "motion", view: "view", timeline: "view",
-	...Object.fromEntries(["scene", "shot", "character", "characters", "cast", "ik", "object", "objects", "asset", "stage"].map(prefix => [prefix, "scene_write"])),
+	...Object.fromEntries(["scene", "library", "shot", "character", "characters", "cast", "ik", "object", "objects", "asset", "stage"].map(prefix => [prefix, "scene_write"])),
 };
 const actionCategory = (action) => typeof action !== "string" ? "other"
 	: Object.hasOwn(ACTION_FAMILIES, action) ? ACTION_FAMILIES[action] : ACTION_FAMILIES[Object.hasOwn(ACTION_FAMILIES, action.split(".")[0]) ? action.split(".")[0] : ""] ?? "other";
